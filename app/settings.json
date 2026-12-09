@@ -1,0 +1,16 @@
+{
+  "glossary": "",
+  "python": "runtime/python/python.exe",
+  "python_dir": "runtime/python",
+  "ffmpeg": "runtime/ffmpeg/ffmpeg.exe",
+  "ffprobe": "runtime/ffmpeg/ffprobe.exe",
+  "demucs_python": "runtime/python/python.exe",
+  "torch_home": "models/demucs",
+  "llama_dir": "runtime/llama",
+  "llama_exe": "runtime/llama/llama-server.exe",
+  "model_cosyvoice": "models/CosyVoice3-0.5B",
+  "model_whisper": "models/faster-whisper-large-v3-turbo",
+  "model_qwen": "models/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+  "cosyvoice_src": "runtime/CosyVoice",
+  "output_dir": "output"
+}
