@@ -1,0 +1,69 @@
+视频自动中文配音工具 v1.8 — 绿色版使用说明
+====================================
+
+【绿色版：拷贝即用】
+1. 整个「视频自动中文配音工具」文件夹可拷贝到任意磁盘的任意位置，
+   无需安装、不写注册表、不依赖用户目录，拷过去双击「启动程序.bat」即可运行。
+2. Python 运行时已内置在 runtime/python（不含 torch），全部使用相对路径，换盘符/换机器均可运行。
+   强烈建议使用 6G 以上的 Nvidia 卡；需下载模型与 torch 总容量约 16G。
+3. 首次使用：点程序顶部「设置」，复制预设提示词，粘贴到 WorkBuddy 对话，
+   让它把 4 个模型/权重 + torch 2.14.1+cu126 下载到本机安装目录：
+   - models/CosyVoice3-0.5B
+   - models/faster-whisper-large-v3-turbo
+   - models/Qwen2.5-7B-Instruct-Q4_K_M.gguf
+   - models/demucs/hub/checkpoints/955717e8-8726e21a.th
+   - runtime/python/Lib/site-packages/torch/（运行库，不要放进 models）
+   缺少模型或运行库时点「开始处理」会提示，不会崩溃。
+4. 建议给「启动程序.bat」创建桌面快捷方式，双击即可无黑窗口启动。
+
+【自动设备检测】
+程序启动时自动检测显卡类型与显存，并在界面底部显示当前设备模式：
+- NVIDIA 显卡且显存 ≥ 6 GB → CUDA（听写 float16、人声分离 cuda、翻译 -ngl 99）
+- AMD 显卡且显存 ≥ 6 GB → Vulkan（翻译用 Vulkan；听写/分离用 CPU，受底层库限制）
+- 其余情况（含 Intel 核显、显存 < 6 GB、无独显）→ CPU 模式
+注意：本包 llama-server 是纯 Vulkan 构建，NVIDIA 显卡在其 --list-devices 里
+也显示为 Vulkan0，所以 CUDA 模式与 Vulkan 模式下翻译实际都走 Vulkan；
+区别仅在于 CosyVoice/demucs 在 CUDA 模式下才用 NVIDIA GPU。
+如需临时强制某种模式，可设置环境变量 DUBBING_MODE=cuda 或 vulkan 或 cpu：
+  - 临时切换：用文本编辑器打开「启动程序.bat」，在 start 那一行之前加一行
+    set DUBBING_MODE=cpu，保存后双击启动即可（改回时删掉该行）。
+  - DUBBING_MODE=cpu 时会自动设置 CUDA_VISIBLE_DEVICES=-1，
+    彻底屏蔽 GPU，CosyVoice / demucs / Whisper / llama 全部走 CPU。
+  - 注意：设为空值（CUDA_VISIBLE_DEVICES=）在本环境 torch 2.14 下
+    不能真正禁用 CUDA，必须用 -1。
+
+说明：faster-whisper(CTranslate2) 与 torch(demucs/CosyVoice) 在 Windows 上
+没有 Vulkan 后端，因此 AMD 显卡只有翻译阶段能用 Vulkan 加速，其余阶段只能 CPU。
+这是底层库的限制，非本程序选择。
+
+【使用】
+1. 双击「启动程序.bat」启动程序。
+2. 点「＋ 添加视频文件」可一次选择多个视频。
+3. 点「开始处理」后按钮变为「停止」，下方显示当前步骤和进度百分比。
+4. 处理中随时可点「停止」，强制终止该任务全部相关进程。
+5. 右侧「当前画面」每 10 秒刷新一次当前处理位置的截图。
+6. 成片输出到本目录 output 文件夹，文件名「原文件名_中文配音.mp4」。
+
+【处理流程】
+提取音频 → 人声分离 → 日语听写（VAD 静音分割）→ 中文翻译
+→ 参考音切分 → CosyVoice3 逐句声音克隆 → 混音导出
+v1.8 参考音改用含背景声的原始音轨，不再用分离人声，避免克隆模仿断裂节奏。
+升级后脚本模式 v5→v6，旧台本/参考音/克隆自动失效重生成，不会串用旧结果。
+
+【目录结构】
+app/        程序代码
+runtime/    内置 Python 运行时、ffmpeg、llama.cpp、CosyVoice 源码
+models/     大模型与权重（按设置提示词下载）
+output/     成片与临时工作目录
+启动程序.bat  绿色版启动入口
+
+【排错：换机器后报 DLL 错误】
+若换到未安装 VC++ 运行库的电脑，出现 WinError 1114 或
+「加载 torch\lib\c10.dll / llama-server 失败」，本程序已在
+runtime/python、runtime/llama、runtime/ffmpeg 三个目录内置所需运行库
+（msvcp140 / vcruntime140 等），正常无需系统安装。
+若仍报错，双击根目录「诊断环境.bat」，把生成的「诊断报告.txt」发给技术支持。
+报告会显示 torch 能否加载、CPU 型号；若 DLL 齐全但 torch 报 1114，
+通常是 CPU 不支持 AVX2（torch 2.x 硬性要求），需换用 CPU 专用版 torch。
+
+备份位置：D:/mp4/自动配音工具/backup/v1.6_20261204_1100/
